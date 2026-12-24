@@ -1,7 +1,7 @@
 {
   "name": "Zom",
   "short_name": "Zom",
-  "start_url": "./zom-login.html",
+  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "background_color": "#f3f6f7",
