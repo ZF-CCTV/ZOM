@@ -136,13 +136,18 @@ html[dir=ltr] #back .ic,html[dir=ltr] #leadBack .ic{transform:scaleX(-1)}
 .sheet-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .sheet-actions button{padding:13px;border-radius:12px;font-weight:700;cursor:pointer;border:1px solid var(--line);background:var(--surface-2)}
 .sheet-actions .primary{background:var(--brand);color:#fff;border-color:var(--brand)}
-.splash{position:fixed;inset:0;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;background:#f3f6f7;transition:opacity .6s ease,visibility .6s;}
+.splash{position:fixed;inset:0;overflow:hidden;z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:16px;background:#f3f6f7;transition:opacity .6s ease,visibility .6s;}
 .slogan{font-family:'Cairo',Vazirmatn,Tahoma,sans-serif;color:#4d7a22;font-weight:900;font-size:1.1rem;line-height:1.7;text-align:center;white-space:nowrap;text-shadow:0 3px 10px rgba(0,0,0,.45),0 1px 3px rgba(0,0,0,.35)}
-.slogan span{display:block}
+.slogan span{display:block;opacity:0;animation:dawnText 1.5s cubic-bezier(.22,.61,.36,1) both;will-change:transform,opacity;backface-visibility:hidden}
+.slogan span:nth-child(1){animation-delay:1.3s}
+.slogan span:nth-child(2){animation-delay:2s}
+.slogan{position:relative;z-index:1}
 .slogan .hl{color:#9b1c2c;font-weight:900}
-.splash img{width:min(72vw,300px);height:auto;border-radius:24px;animation:splashIn .7s ease both}
+.splash img{width:min(72vw,300px);height:auto;border-radius:24px;animation:dawnLogo 2.2s cubic-bezier(.22,.61,.36,1) .2s both;position:relative;z-index:1;will-change:transform,opacity;backface-visibility:hidden}
 .splash.gone{opacity:0;visibility:hidden;pointer-events:none}
-@keyframes splashIn{from{opacity:0;transform:scale(.92)}to{opacity:1;transform:scale(1)}}
+@keyframes dawnLogo{0%{opacity:0;transform:translate3d(0,60px,0) scale(.86)}100%{opacity:1;transform:translate3d(0,0,0) scale(1)}}
+@keyframes dawnText{from{opacity:0;transform:translate3d(0,24px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+@media (prefers-reduced-motion:reduce){.splash img,.slogan span{animation:none}.slogan span{opacity:1}}
 .mrow{display:flex;align-items:center;gap:10px}
 .mopen{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;color:inherit;font:inherit;text-align:start;padding:4px 0;cursor:pointer}
 .mopen:disabled{cursor:default;opacity:.6}
@@ -562,7 +567,7 @@ $("brand").onclick=()=>{
 $("date").onchange=load;
 setInterval(()=>{if(shift!=="lead"&&currentShift()!==shift)load()},30000);
 build();load();
-setTimeout(()=>{const sp=$("splash");sp.classList.add("gone");setTimeout(()=>sp.remove(),700)},4000);
+setTimeout(()=>{const sp=$("splash");sp.classList.add("gone");setTimeout(()=>sp.remove(),700)},4800);
 firebase.initializeApp({apiKey:"AIzaSyAl4JtbIo0-gTSFh7JKMU4q8rC7FfZLC1k",authDomain:"zom-farm-cctv.firebaseapp.com",projectId:"zom-farm-cctv",storageBucket:"zom-farm-cctv.firebasestorage.app",messagingSenderId:"180745850034",appId:"1:180745850034:web:246a16e7bc6a6ac5070dab"});
 const auth=firebase.auth();
 auth.onAuthStateChanged(u=>{
