@@ -235,6 +235,7 @@ html[dir=ltr] #back .ic,html[dir=ltr] #leadBack .ic{transform:scaleX(-1)}
 <label for="pw">وشەی نهێنی</label><input id="pw" type="password" autocomplete="current-password" dir="ltr" required>
 <button id="go">چوونەژوورەوە</button><p id="loginErr" class="bad-t" role="alert"></p></div></form></section>
 <style>#loginForm input{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2)}#loginForm #go{background:var(--brand);color:#fff;text-align:center;font-weight:700}</style>
+<div class="sheet" id="codeSheet" hidden><div class="sheet-card" role="dialog" aria-modal="true"><h2>کۆدی چوونەژوورەوە</h2><form id="codeForm"><input id="codeIn" type="password" inputmode="numeric" autocomplete="off" style="width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);text-align:center;letter-spacing:.3em;font-size:1.2rem" required><small id="codeErr" style="color:var(--bad);display:block;min-height:1.2em;margin-top:6px"></small><div class="sheet-actions"><button type="button" id="codeCancel">هەڵوەشاندنەوە</button><button type="submit" class="primary">چوونەژوورەوە</button></div></form></div></div>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -562,7 +563,16 @@ $("date").value=new Date(now-now.getTimezoneOffset()*60000).toISOString().slice(
 let taps=0,tapTimer;
 $("brand").onclick=()=>{
   clearTimeout(tapTimer);tapTimer=setTimeout(()=>{taps=0},1500);
-  if(++taps===4){taps=0;shift="lead";load()}
+  if(++taps===4){taps=0;openCode()}
+};
+const LEAD_CODE="1946";
+function openCode(){$("codeIn").value="";$("codeErr").textContent="";$("codeSheet").hidden=false;setTimeout(()=>$("codeIn").focus(),50)}
+$("codeCancel").onclick=()=>{$("codeSheet").hidden=true};
+$("codeSheet").onclick=e=>{if(e.target===$("codeSheet"))$("codeSheet").hidden=true};
+$("codeForm").onsubmit=e=>{
+  e.preventDefault();
+  if($("codeIn").value.trim()===LEAD_CODE){$("codeSheet").hidden=true;shift="lead";load()}
+  else{$("codeErr").textContent="کۆدەکە هەڵەیە";$("codeIn").select()}
 };
 $("date").onchange=load;
 setInterval(()=>{if(shift!=="lead"&&currentShift()!==shift)load()},30000);
