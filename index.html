@@ -197,6 +197,7 @@ html[dir=ltr] #back .ic,html[dir=ltr] #leadBack .ic{transform:scaleX(-1)}
 
 <div id="list"></div>
 <div class="leadbar" id="leadbar" hidden><button type="button" id="leadBack" class="iconbtn"></button><h1 id="leadTitle"></h1></div>
+<div class="seg" id="leadMode" hidden></div>
 <div id="report" hidden></div>
 </main>
 
@@ -501,6 +502,56 @@ function report(date){
   unsub=()=>offs.forEach(f=>f());
 }
 
+let leadView="day";
+const DAY_LBL=["ئەم ڕۆژە","هذا اليوم","This day","ئەڤ ڕۆژە"];
+const NONE_LBL=["هیچ ڕاپۆرتێک نییە","لا يوجد تقارير","No reports","چ ڕاپۆرت نینن"];
+function renderLeadMode(){
+  const box=$("leadMode");box.replaceChildren();
+  [["day",DAY_LBL[L]],...["m","e","n"].map(k=>[k,SHIFTS.find(x=>x[0]===k)[1][L]])].forEach(([k,label])=>{
+    const b=el("button",label);b.type="button";b.setAttribute("aria-pressed",String(k===leadView));
+    b.onclick=()=>{leadView=k;load()};box.append(b);
+  });
+}
+// all reports of one shift over the last 8 days (the app keeps 7), newest first
+function shiftReport(k){
+  $("report").replaceChildren();
+  const label=SHIFTS.find(x=>x[0]===k)[1];
+  const days=[...Array(8)].map((_,i)=>{const x=new Date();x.setDate(x.getDate()-i);return new Date(x-x.getTimezoneOffset()*60000).toISOString().slice(0,10)});
+  const got={},opened={},offs=[];
+  const draw=()=>{
+    $("report").replaceChildren();
+    let any=false;
+    days.forEach(d=>{
+      const v=got[d];if(!v)return;
+      const m=v[99]||{};
+      if(!m.sent)return;
+      any=true;
+      const card=el("article","","rcard");
+      const open=el("button","","mopen");open.type="button";open.setAttribute("aria-expanded",String(!!opened[d]));
+      const info=el("span");
+      info.append(el("b",`${label[L]} · ${d}`),el("small",`${m.p1||"—"} · ${m.sent}`));
+      open.append(info);
+      open.onclick=()=>{opened[d]=!opened[d];draw()};
+      card.append(open);
+      if(opened[d]){
+        const body=el("div","","mbody");
+        const add=(text,cls)=>{const p=el("p",text,cls||"");p.dir="auto";body.append(p)};
+        const items=m.items||{};
+        const got2=ITEMS.map((item,i)=>({name:item[L],...(items[i]||{})}));
+        add(`${t("who")}: ${m.p1||"—"}`);
+        add(`${t("done")}: ${got2.filter(x=>x.s==="ok"||x.s==="bad").length}/${ITEMS.length} · ${t("bad")}: ${got2.filter(x=>x.s==="bad").length}`);
+        got2.filter(x=>x.s==="bad"||x.n).forEach(x=>add(`${x.s==="bad"?"●":"✎"} ${x.name}${x.n?": "+x.n:""}`,x.s==="bad"?"bad-t":""));
+        card.append(body);
+      }
+      $("report").append(card);
+    });
+    if(!any)$("report").append(el("p",NONE_LBL[L],"empty"));
+  };
+  draw();
+  days.forEach(d=>offs.push(watch(`${d}_${k}`,v=>{got[d]=v;draw()})));
+  unsub=()=>offs.forEach(f=>f());
+}
+
 function load(){
   if(shift!=="lead")shift=currentShift();
   const date=$("date").value;
@@ -516,12 +567,14 @@ function load(){
   $("dock").hidden=lead;
   $("report").hidden=!lead;
   $("leadbar").hidden=!lead;
+  $("leadMode").hidden=!lead;
+  if(lead)renderLeadMode();
   paint();lock(true);
   if(!ready||!date){say("wait");return}
   if(!lead&&ageDays(date)>7){say("expired");return}
   day=date+"_"+shift;
   say(db?"shared":"local");
-  if(lead){report(date);return}
+  if(lead){if(leadView==="day")report(date);else shiftReport(leadView);return}
   unsub=watch(day,v=>{data=v;paint();lock(false)});
 }
 
@@ -536,7 +589,7 @@ $("pick").querySelectorAll("button").forEach(b=>b.onclick=()=>{pick=b.dataset.k;
 $("sheetCancel").onclick=()=>{$("sheet").hidden=true};
 $("sheet").onclick=e=>{if(e.target===$("sheet"))$("sheet").hidden=true};
 $("sheetSave").onclick=()=>{const f=$("tFrom").value,to=$("tTo").value;if(!f||!to)return;HOURS[pick]=[f,to];store.set("zom-hours",JSON.stringify(HOURS));$("sheet").hidden=true;load()};
-$("leadBack").onclick=()=>{shift=currentShift();load()};
+$("leadBack").onclick=()=>{shift=currentShift();leadView="day";load()};
 $("send").onclick=()=>{
   const items={};
   ITEMS.forEach((_,i)=>{const d=data[i];if(d&&(d.s||d.n))items[i]={s:d.s||"",n:d.n||""}});
@@ -566,7 +619,7 @@ $("brand").onclick=()=>{
   if(++taps===4){taps=0;openCode()}
 };
 const LEAD_CODE="1946";
-function openCode(){$("codeIn").value="";$("codeErr").textContent="";$("codeSheet").hidden=false;setTimeout(()=>$("codeIn").focus(),50)}
+function openCode(){leadView="day";$("codeIn").value="";$("codeErr").textContent="";$("codeSheet").hidden=false;setTimeout(()=>$("codeIn").focus(),50)}
 $("codeCancel").onclick=()=>{$("codeSheet").hidden=true};
 $("codeSheet").onclick=e=>{if(e.target===$("codeSheet"))$("codeSheet").hidden=true};
 $("codeForm").onsubmit=e=>{
